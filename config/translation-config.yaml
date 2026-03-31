@@ -1,0 +1,85 @@
+target_languages:
+  - code: es
+    name: "Spanish"
+    locale: es-419  # Latin American Spanish
+  - code: fr
+    name: "French"
+    locale: fr-FR
+  - code: de
+    name: "German"
+    locale: de-DE
+  - code: pt
+    name: "Portuguese"
+    locale: pt-BR  # Brazilian Portuguese
+  - code: zh
+    name: "Chinese (Simplified)"
+    locale: zh-CN
+
+# Terms that must NOT be translated — keep in English/original
+do_not_translate:
+  - type: part_numbers
+    pattern: "^[A-Z]{2,5}-[A-Z]{1,4}-[0-9]{4}(-[A-Z0-9]+)?$"
+  - type: model_names
+    examples: ["Trailblazer X", "Trailblazer Sport", "Ridgeline Pro", "Titan HD", "Titan Work", "Civic LX", "Meridian Sport"]
+  - type: brand_names
+    examples: ["Apex Motors", "Summit Auto", "OEM"]
+  - type: units
+    examples: ["Nm", "mm", "kg", "kPa", "°C"]
+
+# Technical term glossary per language
+glossary:
+  brake_caliper:
+    es: "mordaza de freno"
+    fr: "étrier de frein"
+    de: "Bremssattel"
+    pt: "pinça de freio"
+    zh: "制动钳"
+
+  brake_pad:
+    es: "pastilla de freno"
+    fr: "plaquette de frein"
+    de: "Bremsbelag"
+    pt: "pastilha de freio"
+    zh: "刹车片"
+
+  shock_absorber:
+    es: "amortiguador"
+    fr: "amortisseur"
+    de: "Stoßdämpfer"
+    pt: "amortecedor"
+    zh: "减震器"
+
+  direct_fit_replacement:
+    es: "repuesto de ajuste directo"
+    fr: "remplacement ajustement direct"
+    de: "Direktaustausch"
+    pt: "substituição de encaixe direto"
+    zh: "直接替换件"
+
+  oem_specification:
+    es: "especificación OEM"
+    fr: "spécification OEM"
+    de: "OEM-Spezifikation"
+    pt: "especificação OEM"
+    zh: "原厂规格"
+
+  torque_specification:
+    es: "especificación de par de apriete"
+    fr: "couple de serrage"
+    de: "Anzugsmoment"
+    pt: "especificação de torque"
+    zh: "扭矩规格"
+
+  control_arm:
+    es: "brazo de control"
+    fr: "bras de suspension"
+    de: "Querlenker"
+    pt: "braço de controle"
+    zh: "控制臂"
+
+  wheel_alignment:
+    es: "alineación de ruedas"
+    fr: "géométrie des roues"
+    de: "Fahrwerkseinstellung"
+    pt: "alinhamento de rodas"
+    zh: "车轮定位"

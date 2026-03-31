@@ -1,0 +1,59 @@
+# Part Description Templates by Category
+
+brakes:
+  overview_prompt: |
+    Describe the part's function in the braking system, key design features (material,
+    construction), and any improvements over the previous part (if superseding).
+    Mention vehicle compatibility briefly.
+  spec_fields:
+    - weight_kg
+    - material
+    - finish
+    - caliper_type      # (for calipers: floating | fixed | sliding)
+    - piston_count      # (for calipers)
+    - bore_diameter_mm  # (for calipers)
+    - pad_compatibility # (for calipers: list compatible pad part numbers)
+  installation_template: |
+    ## Installation Notes
+    - Clean caliper mounting bracket thoroughly before installation
+    - Torque caliper mounting bolts to [TORQUE_SPEC] Nm
+    - Torque bleed valve to [BLEED_TORQUE] Nm
+    - Bleed brake system after installation per OEM service manual
+    - Inspect brake fluid condition; replace if contaminated
+    - Bed in new pads per OEM procedure before full-load braking
+
+suspension:
+  overview_prompt: |
+    Describe the component's role in the suspension system, construction quality,
+    and any dimensional or material improvements. Include ride quality implications.
+  spec_fields:
+    - weight_kg
+    - material
+    - finish
+    - compressed_length_mm
+    - extended_length_mm
+    - travel_mm
+    - spring_rate_nm_mm   # (if applicable)
+  installation_template: |
+    ## Installation Notes
+    - Use proper spring compressor tool for strut assembly service
+    - Torque all fasteners to OEM specification — refer to service manual
+    - Perform wheel alignment after installation
+    - Inspect adjacent components for wear during service
+
+engine:
+  overview_prompt: |
+    Describe the component's function in the engine system, materials used,
+    and compliance with OEM specifications. Note any quality improvements.
+  spec_fields:
+    - weight_kg
+    - material
+    - finish
+    - operating_temp_range_c
+    - pressure_rating_kpa  # (if applicable)
+  installation_template: |
+    ## Installation Notes
+    - Clean mating surfaces thoroughly before installation
+    - Apply specified sealant or thread compound per OEM service manual
+    - Torque fasteners in specified sequence and to OEM torque specification
+    - Prime lubrication system before initial startup after installation

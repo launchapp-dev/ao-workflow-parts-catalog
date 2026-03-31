@@ -1,0 +1,46 @@
+# Approved OEM Technical Terminology
+# Use these exact terms — do not use synonyms or informal language
+
+brakes:
+  - term: "brake caliper assembly"
+    not: ["brake clamp", "caliper unit", "brake clamp assembly"]
+  - term: "brake pad"
+    not: ["brake shoe", "friction material pad"]
+  - term: "brake rotor"
+    not: ["brake disc", "rotor disc"]
+  - term: "bleed valve"
+    not: ["bleeder screw", "bleed nipple"]
+  - term: "brake line"
+    not: ["brake hose", "hydraulic line"]
+  - term: "parking brake"
+    not: ["handbrake", "e-brake", "emergency brake"]
+
+suspension:
+  - term: "shock absorber"
+    not: ["shock", "damper", "strut insert"]
+  - term: "strut assembly"
+    not: ["strut", "strut unit", "MacPherson strut"]
+  - term: "control arm"
+    not: ["a-arm", "wishbone", "trailing arm"]
+  - term: "ball joint"
+    not: ["ball socket", "swivel joint"]
+  - term: "stabilizer bar link"
+    not: ["sway bar link", "anti-roll bar link"]
+
+engine:
+  - term: "timing belt"
+    not: ["cam belt", "timing chain belt"]
+  - term: "cylinder head gasket"
+    not: ["head gasket", "block gasket"]
+  - term: "crankshaft position sensor"
+    not: ["crank sensor", "CPS sensor"]
+  - term: "oil pressure switch"
+    not: ["oil pressure sensor", "oil switch"]
+
+general:
+  - term: "direct-fit replacement"
+    not: ["bolt-on replacement", "drop-in replacement", "direct replacement"]
+  - term: "OEM specification"
+    not: ["factory spec", "original spec", "OE spec"]
+  - term: "torque specification"
+    not: ["tightening torque", "torque value", "torque setting"]

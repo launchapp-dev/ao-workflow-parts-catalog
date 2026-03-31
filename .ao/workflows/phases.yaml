@@ -1,0 +1,400 @@
+phases:
+  # ─── process-eco workflow phases ──────────────────────────────────────────
+
+  parse-eco:
+    mode: agent
+    agent: eco-processor
+    directive: |
+      Parse the incoming ECO document from data/incoming-ecos/. Process the most recent
+      unprocessed ECO file (sort by filename, pick the first without a corresponding
+      entry in data/publish-log.json).
+
+      Extract and return a structured JSON output contract:
+      - eco_id: string (e.g. "ECO-2026-0847")
+      - title: string
+      - change_type: string (design-revision | material-change | supplier-change | dimension-change | safety-recall)
+      - priority: string (standard | urgent | safety-critical)
+      - effective_date: string (ISO date)
+      - affected_parts: array of {part_number, description, action, new_part_number?}
+      - vehicle_applicability: array of {platform, years[]}
+      - engineering_notes: string
+      - raw_file_path: string
+    capabilities:
+      mutates_state: false
+      writes_files: false
+    output_contract:
+      required_fields:
+        - eco_id
+        - change_type
+        - effective_date
+        - affected_parts
+        - vehicle_applicability
+
+  classify-impact:
+    mode: agent
+    agent: eco-processor
+    directive: |
+      Read the parsed ECO data from the previous phase output and the current fitment matrix
+      from data/fitment-matrix.json.
+
+      Classify the impact level of this ECO:
+      - Count how many vehicle/year combinations are affected (use fitment matrix for superseded parts)
+      - Check for safety keywords in the change_type and engineering_notes
+      - Assess whether fit/form/function changes are involved
+
+      Return a decision contract:
+      - verdict: "minor-update" | "major-revision" | "recall-related"
+      - reasoning: explanation of your classification
+      - affected_vehicle_count: integer (estimated vehicles affected)
+      - safety_signals: array of strings (safety keywords found, empty if none)
+    capabilities:
+      mutates_state: false
+      writes_files: false
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - affected_vehicle_count
+
+  escalate-recall:
+    mode: agent
+    agent: qa-reviewer
+    directive: |
+      This ECO has been classified as recall-related. Perform an immediate safety impact
+      assessment using sequential-thinking to reason through the implications.
+
+      Steps:
+      1. Read the full ECO from data/incoming-ecos/{eco_id}.yaml
+      2. Read data/fitment-matrix.json to find all affected part fitments
+      3. Read config/vehicle-platforms.yaml to map platforms to makes/models/years
+      4. For each affected part, enumerate all vehicle year/make/model combinations
+      5. Assess severity: potential for injury, known failure modes, field reports
+
+      Write a recall impact report to data/recalls/{eco_id}.json with:
+      - eco_id, title, classified_at (ISO timestamp)
+      - affected_parts: array with fitment details
+      - total_affected_vehicles: integer
+      - severity: "low" | "medium" | "high" | "critical"
+      - recommended_action: "monitor" | "dealer-bulletin" | "field-action" | "immediate-recall"
+      - notification_priority: "routine" | "urgent" | "immediate"
+      - notes: safety assessment narrative
+
+      This phase terminates the normal catalog flow — do NOT update fitment or generate content.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false
+
+  update-fitment:
+    mode: agent
+    agent: fitment-analyst
+    directive: |
+      Update the fitment matrix and supersession chains based on the parsed ECO data.
+
+      1. Read data/fitment-matrix.json (create empty structure if not exists)
+      2. Read data/supersession-chains.json (create empty structure if not exists)
+      3. Read config/vehicle-platforms.yaml to validate all platform codes
+      4. For each affected part in the ECO:
+         - If action is "supersede": update supersession-chains.json with old→new mapping,
+           copy all fitments from old part to new part in fitment-matrix.json,
+           mark old part fitments as inactive with end_date = ECO effective_date
+         - If action is "add": add new fitment entries for specified platforms/years
+         - If action is "modify": update existing fitment entries with new data
+         - If action is "discontinue": mark all fitments as inactive
+
+      5. Validate: no circular supersession chains (A→B→A), all platform codes exist in config
+      6. Write updated files back to data/
+
+      Return output contract:
+      - updated_parts: array of part numbers modified
+      - new_fitments: count of new fitment entries added
+      - removed_fitments: count of fitments marked inactive
+      - supersession_updates: array of {old_part, new_part}
+      - validation_warnings: array of any anomalies found
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  validate-fitment:
+    mode: command
+    command:
+      program: bash
+      args:
+        - "-c"
+        - "bash scripts/validate-fitment.sh"
+      cwd_mode: project_root
+      timeout_secs: 60
+    capabilities:
+      mutates_state: false
+      writes_files: false
+
+  generate-content:
+    mode: agent
+    agent: content-generator
+    directive: |
+      Generate or update part descriptions for all parts modified by this ECO.
+
+      1. Read the ECO data and fitment update results from previous phase outputs
+      2. Read config/description-templates.yaml for the category-specific template
+      3. Read config/oem-terminology.yaml for approved technical terms
+      4. For each affected part number:
+         a. Create directory data/catalog/{part-number}/ if it doesn't exist
+         b. Write data/catalog/{part-number}/part.json with full metadata
+         c. Write data/catalog/{part-number}/description-en.md following the template
+
+      For superseded parts: update the old part's description to note supersession,
+      and create a full description for the new part number.
+
+      The description-en.md must contain all required sections:
+      ## Overview, ## Specifications, ## Installation Notes, ## Compatible Parts, ## Notes
+
+      Return output contract:
+      - parts_updated: array of part numbers
+      - descriptions_generated: integer count
+      - template_used: string (template name from config)
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  translate-content:
+    mode: agent
+    agent: translator
+    directive: |
+      Translate all part descriptions updated in the generate-content phase.
+
+      1. Read config/translation-config.yaml for the list of target languages and glossary
+      2. For each part in the parts_updated list from the previous phase output:
+         a. Read data/catalog/{part-number}/description-en.md
+         b. For each target language (es, fr, de, pt, zh):
+            - Check if data/catalog/{part-number}/descriptions/{lang}.md exists
+            - If it exists and the English was updated, re-translate
+            - If it doesn't exist, create it
+            - Apply glossary terms from config/translation-config.yaml
+            - Write to data/catalog/{part-number}/descriptions/{lang}.md
+
+      Preserve all markdown structure and headings.
+      Do NOT translate: part numbers, model names, torque values with units, section headings.
+      DO translate: prose descriptions, installation notes, warning text.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  review-quality:
+    mode: agent
+    agent: qa-reviewer
+    directive: |
+      Perform final quality review before this catalog update is published to dealer networks.
+
+      Review checklist:
+      1. Load config/oem-specs.yaml — verify part numbers follow OEM numbering convention
+      2. For each updated part, verify description-en.md has all required sections (no empty sections)
+      3. Cross-check fitment matrix: does the fitment data match the ECO's vehicle_applicability?
+      4. Spot-check 2 translations (pick languages at random from config/translation-config.yaml):
+         - Verify technical terms match the glossary in config/translation-config.yaml
+         - Verify part numbers and model names are NOT translated
+      5. Verify compatible_parts in part.json all exist in data/catalog/
+      6. Calculate oem_compliance_score (0-100):
+         - Start at 100, deduct for each issue found
+         - -15 per missing required description section
+         - -10 per fitment discrepancy
+         - -20 per non-compliant part number format
+         - -5 per translation glossary violation
+
+      Return decision contract:
+      - verdict: "publish" | "revise" | "reject"
+      - issues: array of {severity: "error"|"warning", field, description} for each issue found
+      - oem_compliance_score: integer 0-100
+      - reasoning: narrative summary of the review
+    capabilities:
+      mutates_state: false
+      writes_files: false
+    decision_contract:
+      required_fields:
+        - verdict
+        - oem_compliance_score
+        - issues
+
+  generate-catalog-diff:
+    mode: command
+    command:
+      program: bash
+      args:
+        - "-c"
+        - "bash scripts/generate-diff.sh {{subject_title}}"
+      cwd_mode: project_root
+      timeout_secs: 90
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  publish-update:
+    mode: agent
+    agent: publisher
+    directive: |
+      Generate the final dealer-facing artifacts for this catalog update and record the publish event.
+
+      1. Read the ECO data, fitment updates, and quality review results from previous phase outputs
+      2. Read data/diffs/{eco_id}.json for the catalog diff (generated by previous command phase)
+
+      Generate dealer service bulletin at output/bulletins/{eco_id}.md:
+      - Header: "DEALER SERVICE BULLETIN — {eco_id}"
+      - Date, priority, effective date
+      - Summary: 2-3 sentence plain-language description of the change
+      - Affected Parts table: part number, description, action (superseded/added/modified)
+      - Vehicle Applicability: table of affected year/make/model combinations
+      - Technical Notes: key points from engineering notes (simplified for dealer audience)
+      - Action Required: what dealers need to do (update inventory, notify customers, etc.)
+
+      Generate publishing manifest at output/manifests/{eco_id}.json:
+      - Include all fields: eco_id, effective_date, published_at, added_parts, modified_parts,
+        superseded_parts, new_fitments, removed_fitments, bulletin_path, manifest_path
+
+      Append to data/publish-log.json (read existing first, append new entry):
+      - {eco_id, title, published_at, parts_affected_count, bulletin_path, manifest_path}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: true
+
+  # ─── catalog-audit workflow phases ────────────────────────────────────────
+
+  scan-catalog:
+    mode: command
+    command:
+      program: bash
+      args:
+        - "-c"
+        - "bash scripts/audit-catalog.sh"
+      cwd_mode: project_root
+      timeout_secs: 120
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  analyze-gaps:
+    mode: agent
+    agent: fitment-analyst
+    directive: |
+      Read data/audit-results.json from the scan-catalog phase and perform a gap analysis.
+
+      Identify and prioritize:
+      1. Critical gaps: parts with zero fitment entries (stranded parts)
+      2. Stale descriptions: parts not updated in >90 days (check last_updated in part.json)
+      3. Missing translations: parts missing one or more target languages
+      4. Broken supersession chains: superseded parts with no active new_part in catalog
+
+      Prioritize gaps by vehicle popularity: read config/vehicle-platforms.yaml to see
+      which platforms have the most models (proxy for market volume).
+
+      Return output contract:
+      - critical_gaps: array of {part_number, issue_type, platform_count}
+      - stale_parts: array of {part_number, last_updated, days_since_update}
+      - missing_translations: array of {part_number, missing_languages[]}
+      - recommendations: array of {priority: "high"|"medium"|"low", action, affected_parts[]}
+    capabilities:
+      mutates_state: false
+      writes_files: false
+
+  compile-audit-report:
+    mode: agent
+    agent: publisher
+    directive: |
+      Compile the weekly catalog audit report from scan-catalog and analyze-gaps results.
+
+      Today's date is available in the task context. Name the file output/reports/audit-{YYYY-MM-DD}.md.
+
+      Report structure:
+      # Parts Catalog Audit Report — {date}
+
+      ## Executive Summary
+      - Total parts in catalog
+      - Parts with complete fitment data (%)
+      - Parts with all translations (%)
+      - Parts updated in last 90 days (%)
+
+      ## Critical Issues
+      List critical_gaps from analyze-gaps output — these need immediate attention.
+
+      ## Stale Content
+      Table of stale_parts: part number, last updated, categories
+
+      ## Translation Coverage
+      Breakdown of missing_translations by language.
+
+      ## Recommended Actions
+      Prioritized list from analyze-gaps recommendations, with estimated effort.
+
+      ## Appendix
+      Full audit scan details from data/audit-results.json.
+
+      Write the report to output/reports/audit-{date}.md.
+    capabilities:
+      mutates_state: false
+      writes_files: true
+
+  # ─── bulk-translate workflow phases ───────────────────────────────────────
+
+  identify-untranslated:
+    mode: command
+    command:
+      program: bash
+      args:
+        - "-c"
+        - "bash scripts/find-untranslated.sh"
+      cwd_mode: project_root
+      timeout_secs: 60
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  batch-translate:
+    mode: agent
+    agent: translator
+    directive: |
+      Read data/translation-queue.json for the list of parts and missing languages to translate.
+
+      Process the translation queue:
+      1. For each item in the queue (part_number + missing_languages[]):
+         a. Read data/catalog/{part-number}/description-en.md
+         b. For each missing language in the item's list:
+            - Apply config/translation-config.yaml glossary
+            - Translate the prose content (not specs, headings, part numbers, model names)
+            - Write to data/catalog/{part-number}/descriptions/{lang}.md
+      2. Process in batches of 10 parts to manage context length
+      3. Track progress — if queue is large, process first 50 items and note remaining
+
+      Apply consistent terminology across the entire batch using the glossary.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  verify-translations:
+    mode: agent
+    agent: qa-reviewer
+    directive: |
+      Verify quality of the batch translations from the batch-translate phase.
+
+      Spot-check methodology (sample-based for large batches):
+      1. Read data/translation-queue.json to know which parts were translated
+      2. Randomly select 20% of translated parts (minimum 3, maximum 15) for review
+      3. For each sampled part, check 2 languages:
+         - Technical terms match config/translation-config.yaml glossary
+         - Part numbers and model names are NOT translated
+         - Markdown structure is preserved (same headings as English)
+         - Content is substantively equivalent to English source (no missing sections)
+      4. Count issues found across the sample
+
+      Return decision contract:
+      - verdict: "approve" | "rework"
+      - sample_size: integer (how many parts reviewed)
+      - issues_found: integer
+      - issue_details: array of {part_number, language, issue_description}
+      - reasoning: summary of review findings
+    capabilities:
+      mutates_state: false
+      writes_files: false
+    decision_contract:
+      required_fields:
+        - verdict
+        - sample_size
+        - issues_found

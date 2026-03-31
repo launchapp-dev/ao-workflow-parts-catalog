@@ -1,0 +1,50 @@
+# OEM Part Numbering and Specification Requirements
+
+part_numbering:
+  format_regex: "^[A-Z]{2,5}-[A-Z]{1,4}-[0-9]{4}(-[A-Z0-9]+)?$"
+  examples:
+    - "BRK-RC-4420"        # Brake - Rear Caliper - 4420
+    - "BRK-RC-4420-A"      # Brake - Rear Caliper - 4420 - revision A
+    - "SUSP-SL-2210"       # Suspension - Shock Left - 2210
+    - "ENG-GK-8830"        # Engine - Gasket Kit - 8830
+  categories:
+    BRK: brakes
+    SUSP: suspension
+    ENG: engine
+    DRIV: drivetrain
+    ELEC: electrical
+    BODY: body
+    COOL: cooling
+    FUEL: fuel
+    EXHST: exhaust
+    STEER: steering
+
+description_requirements:
+  required_sections:
+    - Overview
+    - Specifications
+    - Installation Notes
+    - Compatible Parts
+    - Notes
+  minimum_overview_words: 30
+  specifications_must_include:
+    - weight_kg
+    - material
+    - finish
+
+compliance_checks:
+  - check: part_number_format
+    description: "Part number must match OEM format regex"
+    severity: error
+  - check: required_sections_present
+    description: "All required description sections must be present and non-empty"
+    severity: error
+  - check: specifications_complete
+    description: "All required specification fields must be populated"
+    severity: warning
+  - check: fitment_date_range
+    description: "Fitment year ranges must be within supported platform years"
+    severity: error
+  - check: supersession_valid
+    description: "Superseded part must exist in catalog; new part must have valid part number"
+    severity: error

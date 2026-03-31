@@ -1,0 +1,5 @@
+schedules:
+  - id: weekly-audit
+    cron: "0 8 * * 1"
+    workflow_ref: catalog-audit
+    enabled: true

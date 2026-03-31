@@ -1,0 +1,39 @@
+platforms:
+  P-SUV-MID:
+    name: "Midsize SUV"
+    years: [2022, 2023, 2024, 2025, 2026]
+    makes:
+      - make: "Apex Motors"
+        models: ["Trailblazer X", "Trailblazer Sport"]
+      - make: "Summit Auto"
+        models: ["Ridgeline Pro"]
+
+  P-TRUCK-FULL:
+    name: "Full-Size Truck"
+    years: [2023, 2024, 2025, 2026]
+    makes:
+      - make: "Apex Motors"
+        models: ["Titan HD", "Titan Work"]
+
+  P-SEDAN-COMP:
+    name: "Compact Sedan"
+    years: [2024, 2025, 2026]
+    makes:
+      - make: "Apex Motors"
+        models: ["Civic LX", "Civic Sport"]
+
+  P-SUV-COMPACT:
+    name: "Compact SUV"
+    years: [2023, 2024, 2025, 2026]
+    makes:
+      - make: "Apex Motors"
+        models: ["Crosswind SE", "Crosswind EV"]
+      - make: "Summit Auto"
+        models: ["Pathfinder Lite"]
+
+  P-SEDAN-MID:
+    name: "Midsize Sedan"
+    years: [2022, 2023, 2024, 2025, 2026]
+    makes:
+      - make: "Apex Motors"
+        models: ["Meridian LX", "Meridian Sport", "Meridian Hybrid"]

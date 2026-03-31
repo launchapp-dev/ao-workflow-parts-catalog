@@ -1,0 +1,68 @@
+{
+  "BRK-RC-4420": {
+    "part_number": "BRK-RC-4420",
+    "name": "Rear brake caliper assembly, left",
+    "fitments": [
+      {
+        "platform": "P-SUV-MID",
+        "years": [2022, 2023, 2024, 2025, 2026],
+        "position": "rear-left",
+        "notes": "All trim levels",
+        "active": true,
+        "added_by_eco": null
+      },
+      {
+        "platform": "P-TRUCK-FULL",
+        "years": [2023, 2024, 2025, 2026],
+        "position": "rear-left",
+        "notes": "All trim levels",
+        "active": true,
+        "added_by_eco": null
+      }
+    ]
+  },
+  "BRK-RC-4421": {
+    "part_number": "BRK-RC-4421",
+    "name": "Rear brake caliper assembly, right",
+    "fitments": [
+      {
+        "platform": "P-SUV-MID",
+        "years": [2022, 2023, 2024, 2025, 2026],
+        "position": "rear-right",
+        "notes": "All trim levels",
+        "active": true,
+        "added_by_eco": null
+      },
+      {
+        "platform": "P-TRUCK-FULL",
+        "years": [2023, 2024, 2025, 2026],
+        "position": "rear-right",
+        "notes": "All trim levels",
+        "active": true,
+        "added_by_eco": null
+      }
+    ]
+  },
+  "BRK-PAD-220": {
+    "part_number": "BRK-PAD-220",
+    "name": "Rear brake pad set",
+    "fitments": [
+      {
+        "platform": "P-SUV-MID",
+        "years": [2022, 2023, 2024, 2025, 2026],
+        "position": "rear",
+        "notes": "Compatible with BRK-RC-4420, BRK-RC-4421, BRK-RC-4420-A, BRK-RC-4421-A",
+        "active": true,
+        "added_by_eco": null
+      },
+      {
+        "platform": "P-TRUCK-FULL",
+        "years": [2023, 2024, 2025, 2026],
+        "position": "rear",
+        "notes": "Compatible with BRK-RC-4420, BRK-RC-4421, BRK-RC-4420-A, BRK-RC-4421-A",
+        "active": true,
+        "added_by_eco": null
+      }
+    ]
+  }
+}

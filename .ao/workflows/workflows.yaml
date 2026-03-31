@@ -1,0 +1,57 @@
+default_workflow_ref: process-eco
+
+workflows:
+  - id: process-eco
+    name: "Process Engineering Change Order"
+    description: "Full pipeline: parse ECO → classify impact → update fitment → generate content → translate → review → publish"
+    phases:
+      - parse-eco
+      - classify-impact:
+          on_verdict:
+            minor-update:
+              target: update-fitment
+            major-revision:
+              target: update-fitment
+            recall-related:
+              target: escalate-recall
+      - escalate-recall
+      - update-fitment
+      - validate-fitment
+      - generate-content
+      - translate-content
+      - review-quality:
+          on_verdict:
+            revise:
+              target: generate-content
+            reject:
+              target: null
+          max_rework_attempts: 2
+      - generate-catalog-diff
+      - publish-update
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: catalog-audit
+    name: "Weekly Catalog Audit"
+    description: "Scheduled weekly scan of entire catalog — checks completeness, staleness, and translation coverage"
+    phases:
+      - scan-catalog
+      - analyze-gaps
+      - compile-audit-report
+
+  - id: bulk-translate
+    name: "Bulk Translation Run"
+    description: "On-demand batch translation for catalog expansion to new markets"
+    phases:
+      - identify-untranslated
+      - batch-translate
+      - verify-translations:
+          on_verdict:
+            rework:
+              target: batch-translate
+          max_rework_attempts: 2

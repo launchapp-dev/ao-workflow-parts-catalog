@@ -1,0 +1,26 @@
+eco_id: ECO-2026-0847
+title: "Rear brake caliper redesign — improved cooling fins"
+effective_date: "2026-04-15"
+priority: standard
+change_type: design-revision
+affected_parts:
+  - part_number: BRK-RC-4420
+    description: "Rear brake caliper assembly, left"
+    action: supersede
+    new_part_number: BRK-RC-4420-A
+  - part_number: BRK-RC-4421
+    description: "Rear brake caliper assembly, right"
+    action: supersede
+    new_part_number: BRK-RC-4421-A
+vehicle_applicability:
+  - platform: P-SUV-MID
+    years: [2024, 2025, 2026]
+  - platform: P-TRUCK-FULL
+    years: [2025, 2026]
+engineering_notes: |
+  Redesigned cooling fin geometry for 12% improved heat dissipation.
+  Mounting points unchanged — direct bolt-on replacement.
+  Pad compatibility: existing pads BRK-PAD-220 remain compatible.
+  Torque specification unchanged: 95 Nm mounting bolts, 35 Nm bleed valve.
+  Weight: 2.4 kg (left), 2.4 kg (right). Material: High-strength cast iron with zinc phosphate finish.
+  Piston bore: 54 mm single-piston floating design.
